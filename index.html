@@ -46,10 +46,10 @@ team:[
 let D;try{D=JSON.parse(localStorage.getItem("pa_dash"))}catch(e){}
 D=D||SEED;
 const save=()=>{try{localStorage.setItem("pa_dash",JSON.stringify(D))}catch(e){}};
-let tab="ov",q="",f="All",open=false;
+let tab="ov",q="",f="All",open=false,eid=null;
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tag=v=>`<span class="tag ${esc(v)}">${esc(v)}</span>`;
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;q="";f="All";open=false;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));draw()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;q="";f="All";open=false;eid=null;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));draw()});
 function draw(){const m=$("#m");
 if(tab==="ov"){const a=D.clients.filter(c=>c.status==="Active"),mrr=a.reduce((s,c)=>s+ +c.fee,0),od=D.clients.filter(c=>c.pay==="Overdue").length;
 m.innerHTML=`<div class="grid"><div class="card stat"><b>${D.clients.length}</b><span>Total clients</span></div><div class="card stat"><b>$${mrr.toLocaleString()}</b><span>Monthly retainer (active)</span></div><div class="card stat"><b>${od}</b><span>Overdue payments</span></div><div class="card stat"><b>${D.team.length}</b><span>Team members</span></div></div>
@@ -62,12 +62,14 @@ const fld=isC?`<input name="name" placeholder="Client name" required><input name
 const head=isC?["Client","Contact","Services","Fee","Manager","Status","Payment"]:["Name","Role","Email","Workload","Status"];
 const cell=r=>isC?[esc(r.name),esc(r.contact),esc(r.services),"$"+(+r.fee||0).toLocaleString(),esc(r.pm),tag(r.status),tag(r.pay)]:[esc(r.name),esc(r.role),esc(r.email),`${r.load}/${r.cap}`,tag(r.status)];
 m.innerHTML=`<div class="bar"><input id="q" placeholder="Search…" value="${esc(q)}"><select id="f">${["All",...sts].map(s=>`<option ${s===f?"selected":""}>${s}</option>`).join("")}</select><button class="btn" id="add">+ Add ${isC?"client":"member"}</button></div>
-<form id="fm" class="card ${open?"show":""}">${fld}<div class="row"><button class="btn">Save</button><button type="button" class="btn ghost" id="cn">Cancel</button></div></form>
-<div class="card tw"><table><tr>${head.map(h=>`<th>${h}</th>`).join("")}<th></th></tr>${rows.map(r=>`<tr>${cell(r).map(c=>`<td>${c}</td>`).join("")}<td><button class="x" data-d="${r.id}" title="Delete">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="color:var(--mu)">Nothing here yet.</td></tr>`}</table></div>`;
+<form id="fm" class="card ${open?"show":""}">${fld}<div class="row"><button class="btn">${eid?"Update":"Save"}</button><button type="button" class="btn ghost" id="cn">Cancel</button></div></form>
+<div class="card tw"><table><tr>${head.map(h=>`<th>${h}</th>`).join("")}<th></th></tr>${rows.map(r=>`<tr>${cell(r).map(c=>`<td>${c}</td>`).join("")}<td><button class="x" data-e="${r.id}" title="Edit">✎</button> <button class="x" data-d="${r.id}" title="Delete">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="color:var(--mu)">Nothing here yet.</td></tr>`}</table></div>`;
 $("#q").oninput=e=>{q=e.target.value;const p=e.target.selectionStart;draw();const n=$("#q");n.focus();n.setSelectionRange(p,p)};
 $("#f").onchange=e=>{f=e.target.value;draw()};
-$("#add").onclick=()=>{open=true;draw()};$("#cn").onclick=()=>{open=false;draw()};
-$("#fm").onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const L=isC?D.clients:D.team;o.id=Date.now();if(!isC){o.cap=+o.cap||0;o.load=+o.load||0}L.push(o);save();open=false;draw()};
+$("#add").onclick=()=>{open=true;draw()};$("#add").onclick=()=>{eid=null;open=true;draw()};$("#cn").onclick=()=>{open=false;eid=null;draw()};
+$("#fm").onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const L=isC?D.clients:D.team;if(!isC){o.cap=+o.cap||0;o.load=+o.load||0}if(eid){const i=L.findIndex(r=>r.id===eid);L[i]={...L[i],...o}}else{o.id=Date.now();L.push(o)}save();open=false;eid=null;draw()};
+if(eid){const r=(isC?D.clients:D.team).find(r=>r.id===eid);if(r)for(const [k,v] of Object.entries(r)){const el=$("#fm").elements[k];if(k!=="id"&&el)el.value=v}}
+document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{eid=+b.dataset.e;open=true;draw();$("#fm").scrollIntoView({block:"nearest"})});
 document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const k=isC?"clients":"team";D[k]=D[k].filter(r=>r.id!=b.dataset.d);save();draw()})}
 draw();
 </script></body></html>
